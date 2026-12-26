@@ -38,3 +38,194 @@ window.FOODHUNT_SPOTS = Object.entries(rows).flatMap(([category,names])=>names.m
  id:category+'-'+i,name,category,score:marks[name]??null,visited:marks[name]!=null,suggested:suggested.has(name),
  favorite:false,dish:'',note:'',addedAt:'2026-10-23'
 })));
+
+// MK food guide: curated, untested suggestions, no imported public ratings.
+window.FOODHUNT_SPOTS.push(...[
+  [
+    "tetovo",
+    "the-spot",
+    "The Spot",
+    "burger",
+    "Marshal Tito 76",
+    "Smash Burger oder Dirty Mac"
+  ],
+  [
+    "tetovo",
+    "plaset",
+    "Plaset Doner & Burger",
+    "burger",
+    "Marshal Tito 5",
+    "Americano Burger oder Prime Smash"
+  ],
+  [
+    "tetovo",
+    "burger-house",
+    "Burger House",
+    "burger",
+    "",
+    "Cheeseburger"
+  ],
+  [
+    "tetovo",
+    "tajo",
+    "Tajo Burger 1989",
+    "burger",
+    "Marshal Tito 54",
+    "Burger mit Ei"
+  ],
+  [
+    "tetovo",
+    "texas",
+    "Texas Crispy Chicken",
+    "chicken",
+    "Marshal Tito 16/2",
+    "Original Chicken Sandwich oder Texas Fingers"
+  ],
+  [
+    "tetovo",
+    "das-donner-haus",
+    "Das Donner Haus",
+    "doener",
+    "Marshal Tito",
+    "Dürüm"
+  ],
+  [
+    "tetovo",
+    "brumarte",
+    "Brumarte",
+    "pizza",
+    "Boris Kidrich 21",
+    "Neapolitanische Pizza"
+  ],
+  [
+    "tetovo",
+    "kod",
+    "KØD Steak Bar",
+    "steak",
+    "Ulica 113",
+    "Dry-Aged Steak"
+  ],
+  [
+    "tetovo",
+    "maxhar",
+    "Qebaptore Maxhar",
+    "balkan",
+    "19 Novembri 13",
+    "Qebapa"
+  ],
+  [
+    "tetovo",
+    "patara",
+    "Patara",
+    "doener",
+    "Ilindenit 94/1",
+    "Pide oder Lahmacun"
+  ],
+  [
+    "tetovo",
+    "burek-adriana",
+    "Burek Adriana",
+    "balkan",
+    "Jane Sandanski 62",
+    "Fleischburek mit Joghurt"
+  ],
+  [
+    "tetovo",
+    "amfora",
+    "Amfora",
+    "desserts",
+    "Todor Cipovski – Merdjan",
+    "Hausgemachtes Eis"
+  ],
+  [
+    "gostivar",
+    "locos",
+    "Locos Burger",
+    "burger",
+    "Zivko Brajkovski 43",
+    "Loco Jalapeño Burger"
+  ],
+  [
+    "gostivar",
+    "m-since-1993",
+    "M since 1993",
+    "burger",
+    "Sretko Krsteski 2",
+    "House Smashburger"
+  ],
+  [
+    "gostivar",
+    "amigo",
+    "AMIGO 1 Fast-Food House",
+    "burger",
+    "",
+    "Klassischer Burger"
+  ],
+  [
+    "gostivar",
+    "daka",
+    "Qebaptore DAKA",
+    "chicken",
+    "",
+    "Holzkohle-Hähnchen"
+  ],
+  [
+    "gostivar",
+    "royal-doner",
+    "Royal Doner",
+    "doener",
+    "Major Cede Filipovski 1/3",
+    "Mixed Döner"
+  ],
+  [
+    "gostivar",
+    "dolcino",
+    "Pizza Dolcino",
+    "pizza",
+    "Svetozar Peposki 23a",
+    "Pizza Dolcino oder Solenki"
+  ],
+  [
+    "gostivar",
+    "brioni",
+    "Brioni",
+    "steak",
+    "Sretko Krsteski",
+    "Steak"
+  ],
+  [
+    "gostivar",
+    "imperial",
+    "Hotel Restaurant Imperial",
+    "steak",
+    "E65",
+    "Steak vom Grill"
+  ],
+  [
+    "gostivar",
+    "vitamin-aga",
+    "Vitamin Aga Kebab Omer",
+    "balkan",
+    "18-ti Noemvri",
+    "Qebapa"
+  ],
+  [
+    "gostivar",
+    "bakery-sach",
+    "Bakery Sach",
+    "balkan",
+    "Borche Jovanovski",
+    "Saç-Burek"
+  ],
+  [
+    "gostivar",
+    "extra-baklava",
+    "Extra Baklava",
+    "desserts",
+    "18-ti Noemvri 144",
+    "Pistazien-Baklava oder Cold Baklava"
+  ]
+].map(([cityKey,slug,name,category,street,tip])=>{
+ const city=cityKey==='tetovo'?'Tetovo':'Gostivar';
+ return {id:'mk-'+cityKey+'-'+slug,name,category,city,address:[street,city,'Nordmazedonien'].filter(Boolean).join(', '),score:null,valueScore:null,visited:false,suggested:true,favorite:false,dish:'',note:'Probieren: '+tip,products:[],addedAt:'2026-12-26'};
+}));
