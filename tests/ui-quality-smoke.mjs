@@ -115,8 +115,10 @@ try{
    assert.equal(await page.locator('#spotGrid .spot-card').count(),count);
    assert.match(await page.locator('#placeNote').innerText(),/Ortsmitte/);
    assert.equal(await page.locator('#sortSelect').inputValue(),'distance');
-   assert.match(await page.locator('.spot-distance').first().innerText(),/m/);
-   assert.match(await page.locator('.spot-distance').last().innerText(),/Kartenpunkt fehlt/);
+   await page.locator('.spot-card').first().scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>/\d+.*m/.test(document.querySelector('#spotGrid .spot-distance')?.innerText),null,{timeout:5000});
+   assert.match(await page.locator('.spot-distance').first().innerText(),/\d+.*m/);
+   assert.match(await page.locator('.spot-distance').last().textContent(),/Kartenpunkt fehlt/);
    await checkWidth(page,'city-'+name+'-'+width);
   }
   await city.selectOption('Gostivar');
@@ -124,8 +126,9 @@ try{
   await context.setGeolocation({latitude:41.797901,longitude:20.913056,accuracy:4});
   await page.locator('#browseGps').click();
   await page.waitForFunction(()=>document.querySelector('#browseGps').getAttribute('aria-pressed')==='true');
-  assert.match(await page.locator('#spotGrid h3').first().innerText(),/Dolcino/);
-  assert.match(await page.locator('.spot-distance').first().innerText(),/unter 10 m/);
+  await page.locator('.spot-card').first().scrollIntoViewIfNeeded();
+  assert.match(await page.locator('#spotGrid h3').first().textContent(),/Dolcino/);
+  assert.match(await page.locator('.spot-distance').first().textContent(),/unter 10 m/);
   assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('41.797901')),false);
   await city.selectOption('');
   assert.equal(await page.locator('#spotGrid .spot-card').count(),fresh.spots.length);

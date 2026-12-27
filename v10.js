@@ -125,7 +125,7 @@ function parseOsmElements(data){
   const osmId=String(e.type)+'/'+String(e.id);
   if(seen.has(osmId))return null;
   seen.add(osmId);
-  return {id:'external-'+String(e.type)+'-'+String(e.id),osmId,name,category:classify(t),latitude:lat,longitude:lon,score:null,valueScore:null,external:true,source:'openstreetmap'};
+  return {id:'external-'+String(e.type)+'-'+String(e.id),osmId,name,city:String(t['addr:city']||'').trim().slice(0,80),category:classify(t),latitude:lat,longitude:lon,score:null,valueScore:null,external:true,source:'openstreetmap'};
  }).filter(Boolean);
 }
 /* External OSM data is best-effort. One request at a time with one fallback.
@@ -315,7 +315,7 @@ async function displayMap(matches){
   markerLayer.clearLayers();
   if(userMarker)map.removeLayer(userMarker);
   if(radiusCircle)map.removeLayer(radiusCircle);
-  userMarker=L.circleMarker([position.lat,position.lon],{radius:9,fillColor:'#ffad85',fillOpacity:1,color:'#ffffff',weight:3}).addTo(map).bindPopup('Dein aktueller Standort');
+  userMarker=L.circleMarker([position.lat,position.lon],{radius:9,fillColor:'#ffad85',fillOpacity:1,color:'#ffffff',weight:3}).addTo(map).bindPopup(position.manual?'Ortsmitte · '+safe(position.city):'Dein aktueller Standort');
   radiusCircle=L.circle([position.lat,position.lon],{radius:radius()*1000,color:'#efa878',weight:1.6,opacity:.65,fillColor:'#f7aa7d',fillOpacity:.06,interactive:false}).addTo(map);
   const categoryMap=new Map(getCategories().map(c=>[c.id,c]));
   for(const {spot:s} of matches){
@@ -430,7 +430,7 @@ $('radarResults').addEventListener('click',e=>{
  if(save){
   const place=discovered.find(x=>x.osmId===save.dataset.discoverSave);
   if(!place)return;
-  const result=window.FOODHUNT_API.addDiscoveredSpot(place);
+  const result=window.FOODHUNT_API.addDiscoveredSpot({...place,city:place.city||(position?.manual&&distance(position.lat,position.lon,place.latitude,place.longitude)<=2?position.city:'')});
   if(result?.added){discoveryStatus('„'+place.name+'“ wurde zu deiner persönlichen Liste hinzugefügt. Du kannst es jetzt selbst bewerten.','success');renderAll()}
   else discoveryStatus('Dieser Spot ist bereits in deiner Liste vorhanden.','success');
  }

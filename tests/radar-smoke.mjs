@@ -82,6 +82,14 @@ try{
  assert.match(await manual.locator('#radarStatus').innerText(),/Suchort: Geesthacht/);
  await manual.screenshot({path:'artifacts/radar-iphone-360-manual.png'});
  console.log('PASS: iPhone 360px — manual city search without geolocation permission');
+ for(const [city,expected] of [['Gostivar',11],['Tetovo',12],['Hamburg',null]]){
+  await manual.locator('#radarCities').getByRole('button',{name:city,exact:true}).click();
+  assert.equal(await manual.locator('#browseCity').inputValue(),city);
+  assert.equal(await manual.evaluate(()=>window.FOODHUNT_RADAR.getPosition().manual),true);
+  assert.ok(await manual.locator('#radarResults [data-radar-spot]').count()>0);
+  if(expected)assert.equal(await manual.locator('#spotGrid .spot-card').count(),expected);
+ }
+ console.log('PASS: radar preset cities and saved-list filter');
  await manualContext.close();
  const offlineContext=await browser.newContext({
   viewport:{width:390,height:844},deviceScaleFactor:2,

@@ -161,7 +161,7 @@ document.addEventListener('foodhunt:radar-position',()=>{
  const p=window.FOODHUNT_RADAR?.getPosition();
  if(!p)return;
  const city=p.manual?canonicalCity(p.city):'';
- choosePlace(city,{...p,city});
+ choosePlace(p.manual?city:cityFilter,{...p,city});
 });
 
 const mapsQuery=s=>[s.name,(typeof s.address==='string'&&s.address.trim())||spotCity(s)].filter(Boolean).join(', ');
@@ -412,7 +412,7 @@ window.FOODHUNT_API={
   const categoryId=categories.some(c=>c.id===place.category)?place.category:(categories[0]?.id||'street');
   const id='custom-osm-'+place.osmId.replace('/','-');
   if(spots.some(s=>s.id===id))return {added:false};
-  spots.unshift({id,name,category:categoryId,score:null,valueScore:null,
+  spots.unshift({id,name,city:canonicalCity(place.city).slice(0,80),category:categoryId,score:null,valueScore:null,
    visited:false,suggested:false,favorite:false,dish:'',note:'',address:'',
    latitude,longitude,source:'openstreetmap',osmId:place.osmId,products:[],
    addedAt:new Date().toISOString().slice(0,10)});
