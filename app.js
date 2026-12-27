@@ -20,6 +20,31 @@ function mergeNewSeeds(key, existing, latest, storageKey){
 }
 mergeNewSeeds(KNOWN_SEEDS_KEY,spots,seedSpots,SPOT_KEY);
 mergeNewSeeds(KNOWN_CATS_KEY,categories,seedCategories,CAT_KEY);
+// Older local backups may have skipped the release that added the guide.
+const mkGuide=seedSpots.filter(s=>/^mk-(tetovo|gostivar)-/.test(s.id));
+const normalized=value=>String(value??'').trim().toLocaleLowerCase('de');
+function missingMkGuide(){
+ const ids=new Set(spots.map(s=>s.id));
+ return mkGuide.filter(guide=>!ids.has(guide.id)&&!spots.some(s=>normalized(s.name)===normalized(guide.name)&&(normalized(s.city)===normalized(guide.city)||normalized(s.address).includes(normalized(guide.city)))));
+}
+function renderMkGuide(){
+ const button=$('restoreMkGuide');
+ if(!button)return;
+ const count=missingMkGuide().length;
+ button.hidden=!count;
+ button.classList.toggle('hidden',!count);
+ $('restoreMkGuideCount').textContent=count===1?'1 fehlenden Spot ergänzen':count+' fehlende Spots ergänzen';
+}
+function restoreMkGuide(){
+ const missing=missingMkGuide();
+ if(!missing.length)return;
+ if(!window.confirm(missing.length+' fehlende Spots aus Tetovo und Gostivar hinzufügen? Deine bisherigen Einträge bleiben unverändert.'))return;
+ const categoryIds=new Set(categories.map(c=>c.id));
+ const required=new Set(missing.map(s=>s.category));
+ categories.push(...copy(seedCategories.filter(c=>required.has(c.id)&&!categoryIds.has(c.id))));
+ spots.push(...copy(missing));
+ save();render();toast(missing.length+' Food-Spots hinzugefügt');
+}
 const ui={category:null,filter:'all',sort:'default',search:'',view:'home',ratingMetric:'score'};
 const $=id=>document.getElementById(id);
 const escapeHTML=str=>String(str??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -84,7 +109,7 @@ function filteredSpots(){let list=spots.filter(s=>{
  if(ui.filter==='visited'&&!s.visited)return false;
  if(ui.filter==='suggested'&&!s.suggested)return false;
  if(ui.filter==='favorite'&&!s.favorite)return false;
- if(ui.search&&!(`${s.name} ${category(s.category).name} ${s.dish||''} ${s.note||''} ${s.address||''} ${(Array.isArray(s.products)?s.products:[]).map(p=>[p.name,p.note].join(' ')).join(' ')}`).toLocaleLowerCase('de').includes(ui.search.toLocaleLowerCase('de')))return false;
+ if(ui.search&&!(`${s.name} ${category(s.category).name} ${s.dish||''} ${s.note||''} ${s.city||''} ${s.address||''} ${(Array.isArray(s.products)?s.products:[]).map(p=>[p.name,p.note].join(' ')).join(' ')}`).toLocaleLowerCase('de').includes(ui.search.toLocaleLowerCase('de')))return false;
  return true});
  if(ui.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'de'));
  else if(ui.sort==='rating')list.sort((a,b)=>(scoreFor(b)??-1)-(scoreFor(a)??-1));
@@ -109,7 +134,7 @@ function renderSpots(){
  }).join('');
 }
 function render(){
- renderStats();renderSideCategories();renderCategories();renderRankings();renderSpots();
+ renderStats();renderSideCategories();renderCategories();renderRankings();renderSpots();renderMkGuide();
  document.querySelectorAll('.filter-pill').forEach(b=>b.classList.toggle('active',b.dataset.filter===ui.filter));
  document.querySelectorAll('.nav-link[data-view]').forEach(b=>{
   const active=b.dataset.view===ui.view;b.classList.toggle('selected',active);
@@ -228,7 +253,7 @@ async function importBackup(e){const file=e.target.files?.[0];if(!file)return;tr
 function surprise(){const pool=spots.filter(s=>!s.visited&&(ui.category?ui.category===s.category:true));if(!pool.length){toast('Keine offenen Spots in dieser Kategorie');return}const chosen=pool[Math.floor(Math.random()*pool.length)];openModal('spot',chosen.id);toast('Dein nächster Food-Spot: '+chosen.name+' ✳')}
 $('todayDate').textContent=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'short',year:'numeric'}).format(new Date()).toUpperCase();
 document.addEventListener('click',e=>{const favorite=e.target.closest('[data-favorite]');if(favorite){toggleFavorite(favorite.dataset.favorite,favorite);return}const nav=e.target.closest('[data-view]');if(nav){if(nav.tagName==='A')e.preventDefault();setView(nav.dataset.view);return}const cat=e.target.closest('[data-category]');if(cat){setCategory(cat.dataset.category);return}const spot=e.target.closest('[data-spot]');if(spot){openModal('spot',spot.dataset.spot);return}});
-$('addSpotTop').onclick=() =>openModal('spot');$('mobileCreateSpot').onclick=()=>openModal('spot');$('profileBackup').onclick=()=>openModal('backup');$('addSpotSection').onclick=()=>openModal('spot');$('emptyAdd').onclick=()=>openModal('spot');$('addCategoryButton').onclick=()=>openModal('category');$('quickCategory').onclick=()=>openModal('category');$('backupButton').onclick=()=>openModal('backup');$('exploreButton').onclick=()=>setView('discover');$('surpriseButton').onclick=surprise;$('closeModal').onclick=closeModal;$('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});$('spotName').addEventListener('input',syncMapsLinks);$('spotAddress').addEventListener('input',syncMapsLinks);$('ratingMetricTabs').addEventListener('click',e=>{const button=e.target.closest('[data-metric]');if(!button)return;ui.ratingMetric=['score','valueScore','products'].includes(button.dataset.metric)?button.dataset.metric:'score';renderRankings()});$('spotForm').addEventListener('submit',saveSpot);$('categoryForm').addEventListener('submit',addCategory);$('deleteSpot').onclick=removeSpot;$('exportData').onclick=backup;$('importData').addEventListener('change',importBackup);let foodhuntSearchTimer=null;
+$('addSpotTop').onclick=() =>openModal('spot');$('mobileCreateSpot').onclick=()=>openModal('spot');$('profileBackup').onclick=()=>openModal('backup');$('restoreMkGuide')?.addEventListener('click',restoreMkGuide);$('addSpotSection').onclick=()=>openModal('spot');$('emptyAdd').onclick=()=>openModal('spot');$('addCategoryButton').onclick=()=>openModal('category');$('quickCategory').onclick=()=>openModal('category');$('backupButton').onclick=()=>openModal('backup');$('exploreButton').onclick=()=>setView('discover');$('surpriseButton').onclick=surprise;$('closeModal').onclick=closeModal;$('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});$('spotName').addEventListener('input',syncMapsLinks);$('spotAddress').addEventListener('input',syncMapsLinks);$('ratingMetricTabs').addEventListener('click',e=>{const button=e.target.closest('[data-metric]');if(!button)return;ui.ratingMetric=['score','valueScore','products'].includes(button.dataset.metric)?button.dataset.metric:'score';renderRankings()});$('spotForm').addEventListener('submit',saveSpot);$('categoryForm').addEventListener('submit',addCategory);$('deleteSpot').onclick=removeSpot;$('exportData').onclick=backup;$('importData').addEventListener('change',importBackup);let foodhuntSearchTimer=null;
 const updateSpotSearch=()=>{
   clearTimeout(foodhuntSearchTimer);
   foodhuntSearchTimer=setTimeout(()=>{renderSpots();foodhuntSearchTimer=null},110);

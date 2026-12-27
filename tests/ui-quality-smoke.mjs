@@ -41,7 +41,62 @@ try{
   'skip link must target main landmark');
  await desktop.page.screenshot({path:'artifacts/foodhunt-desktop-1440.png'});
  console.log('PASS: desktop 1440px, visible skip-navigation and main landmark');
+ const fresh=await desktop.page.evaluate(()=>({
+  spots:window.FOODHUNT_API.getSpots(),
+  categories:window.FOODHUNT_API.getCategories()
+ }));
+ const guide=fresh.spots.filter(s=>/^mk-(tetovo|gostivar)-/.test(s.id));
+ assert.equal(guide.filter(s=>s.city==='Tetovo').length,12);
+ assert.equal(guide.filter(s=>s.city==='Gostivar').length,11);
+ assert.equal(new Set(guide.map(s=>s.id)).size,23);
+ assert.ok(guide.every(s=>s.suggested&&!s.visited&&s.score===null&&s.valueScore===null));
+ assert.ok(guide.every(s=>fresh.categories.some(c=>c.id===s.category)));
+ assert.equal(await desktop.page.locator('#restoreMkGuide').isHidden(),true);
+ for(const [city,count] of [['Tetovo',12],['Gostivar',11]]){
+  await desktop.page.locator('#searchInput').fill(city);
+  await desktop.page.waitForFunction(n=>document.querySelectorAll('#spotGrid .spot-card').length===n,count);
+ }
+ await desktop.page.locator('#searchInput').fill('');
  await desktop.context.close();
+
+ // Simulate an existing device whose local list predates the guide, including a
+ // known-ID marker from a load that did not merge those entries.
+ const legacy=await browser.newContext({viewport:{width:390,height:844}});
+ const legacySpots=fresh.spots.filter(s=>!guide.some(g=>g.id===s.id));
+ legacySpots[0]={...legacySpots[0],favorite:true,score:9.1,visited:true,note:'Eigene Bewertung'};
+ // An already-saved guide entry must be retained, not duplicated or overwritten.
+ const personalGuide={...guide[0],favorite:true,score:8.2,visited:true,note:'Mein Test'};
+ legacySpots.push(personalGuide);
+ await legacy.addInitScript(({spots,categories,known})=>{
+  if(sessionStorage.getItem('guide-fixture'))return;
+  localStorage.setItem('foodhunt-spots-v1',JSON.stringify(spots));
+  localStorage.setItem('foodhunt-categories-v1',JSON.stringify(categories));
+  localStorage.setItem('foodhunt-known-seeds-v1',JSON.stringify(known));
+  localStorage.setItem('foodhunt-known-categories-v1',JSON.stringify(categories.map(c=>c.id)));
+  sessionStorage.setItem('guide-fixture','1');
+ },{spots:legacySpots,categories:fresh.categories,known:fresh.spots.map(s=>s.id)});
+ const legacyPage=await legacy.newPage();
+ legacyPage.on('pageerror',e=>errors.push(String(e.message)));
+ await legacyPage.goto(base,{waitUntil:'domcontentloaded'});
+ await legacyPage.locator('.mobile-nav-link[data-view="profile"]').click();
+ const restore=legacyPage.locator('#restoreMkGuide');
+ assert.match(await restore.innerText(),/22 fehlende Spots/);
+ legacyPage.once('dialog',dialog=>dialog.dismiss());
+ await restore.click();
+ assert.equal(await legacyPage.evaluate(()=>window.FOODHUNT_API.getSpots().length),legacySpots.length);
+ legacyPage.once('dialog',dialog=>dialog.accept());
+ await restore.click();
+ await restore.waitFor({state:'hidden'});
+ await checkWidth(legacyPage,'mobile-390-guide-restored');
+ await legacyPage.reload({waitUntil:'domcontentloaded'});
+ const restored=await legacyPage.evaluate(()=>window.FOODHUNT_API.getSpots());
+ assert.equal(restored.length,legacySpots.length+22);
+ assert.equal(new Set(restored.map(s=>s.id)).size,restored.length);
+ assert.deepEqual(restored.find(s=>s.id===legacySpots[0].id),legacySpots[0]);
+ assert.deepEqual(restored.find(s=>s.id===personalGuide.id),personalGuide);
+ assert.equal(restored.filter(s=>/^mk-(tetovo|gostivar)-/.test(s.id)).length,23);
+ await legacy.close();
+ console.log('PASS: 23 guide spots, both city searches, explicit legacy recovery, no duplicates or overwritten reviews');
 
  for(const width of [390,360]){
   const {context,page}=await setup({width,height:844});

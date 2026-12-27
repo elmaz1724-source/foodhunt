@@ -5,6 +5,7 @@ on:
     paths:
       - "index.html"
       - "app.js"
+      - "seed.js"
       - "v18.css"
       - "sw.js"
       - ".agents/skills/**"
@@ -38,7 +39,7 @@ jobs:
       - name: Run UI UX Pro Max search from its installed directory
         run: python3 .agents/skills/ui-ux-pro-max/scripts/search.py "mobile restaurant discovery" --domain ux -n 3
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4

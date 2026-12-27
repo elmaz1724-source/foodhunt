@@ -5,6 +5,7 @@ on:
     paths:
       - "index.html"
       - "app.js"
+      - "seed.js"
       - "v10.js"
       - "v16.css"
       - "v17.css"
@@ -16,7 +17,7 @@ on:
   workflow_dispatch:
 jobs:
   radar:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
