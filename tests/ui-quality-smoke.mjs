@@ -109,6 +109,28 @@ try{
   assert.ok(font>=10,'nav text below 10px at '+width+': '+font);
   await page.screenshot({path:'artifacts/foodhunt-mobile-'+width+'-home.png'});
   await page.locator('.mobile-nav-link[data-view="discover"]').click();
+  const city=page.locator('#browseCity');
+  for(const [name,count] of [['Tetovo',12],['Gostivar',11],['Hamburg',fresh.spots.length-23]]){
+   await city.selectOption(name);
+   assert.equal(await page.locator('#spotGrid .spot-card').count(),count);
+   assert.match(await page.locator('#placeNote').innerText(),/Ortsmitte/);
+   assert.equal(await page.locator('#sortSelect').inputValue(),'distance');
+   assert.match(await page.locator('.spot-distance').first().innerText(),/m/);
+   assert.match(await page.locator('.spot-distance').last().innerText(),/Kartenpunkt fehlt/);
+   await checkWidth(page,'city-'+name+'-'+width);
+  }
+  await city.selectOption('Gostivar');
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({latitude:41.797901,longitude:20.913056,accuracy:4});
+  await page.locator('#browseGps').click();
+  await page.waitForFunction(()=>document.querySelector('#browseGps').getAttribute('aria-pressed')==='true');
+  assert.match(await page.locator('#spotGrid h3').first().innerText(),/Dolcino/);
+  assert.match(await page.locator('.spot-distance').first().innerText(),/unter 10 m/);
+  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('41.797901')),false);
+  await city.selectOption('');
+  assert.equal(await page.locator('#spotGrid .spot-card').count(),fresh.spots.length);
+  assert.equal(await page.locator('.spot-distance').count(),0);
+  console.log('PASS: all cities, closest first, missing pins, GPS and reset at '+width);
   await page.locator('#searchInput').fill('zzzz-no-such-restaurant-12345');
   await page.waitForFunction(()=>document.querySelectorAll('#spotGrid .spot-card').length===0,null,{timeout:10000});
   assert.match(await page.locator('#resultsLabel').innerText(),/0/);

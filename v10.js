@@ -7,10 +7,10 @@ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const valid=(lat,lon)=>lat!==null&&lat!==undefined&&lon!==null&&lon!==undefined&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lon))&&Number(lat)>=-90&&Number(lat)<=90&&Number(lon)>=-180&&Number(lon)<=180;
 const rad=n=>n*Math.PI/180;
 const distance=(a,b,c,d)=>{const dl=rad(c-a),do_=rad(d-b),h=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(do_/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)))};
-const meters=km=>km<1?Math.round(km*1000/10)*10+' m':km.toFixed(1).replace('.',',')+' km';
+const meters=km=>km<.01?'unter 10 m':km<.995?Math.round(km*1000/10)*10+' m':km.toFixed(1).replace('.',',')+' km';
 const rating=s=>(s.score!==null&&s.score!==undefined&&Number.isFinite(Number(s.score)))?Number(s.score):null;
 const format=n=>Number(n).toFixed(1).replace('.',',');
-const getData=()=>window.FOODHUNT_API.getSpots();
+const getData=()=>window.FOODHUNT_API.getMappedSpots();
 const getCategories=()=>window.FOODHUNT_API.getCategories();
 let position=null,map=null,markerLayer=null,userMarker=null,radiusCircle=null,loadPromise=null,lastGeocode=0,geocoding=false,geocodeMatches=[];
 let discovered=[],discoverLoading=false,lastDiscovery=null,discoverBackoffUntil=0,requestSerial=0,activeDiscoveryController=null;
@@ -22,7 +22,7 @@ const hasCoords=()=>getData().filter(marked);
 function available(){
  const all=getData(),located=all.filter(marked);
  const missing=all.filter(s=>!marked(s));
- $('radarMissingInfo').textContent=located.length+' von '+all.length+' Spots mit bestätigtem Standort. '+missing.length+' warten noch auf eine Zuordnung.';
+ $('radarMissingInfo').textContent=located.length+' von '+all.length+' Spots mit Kartenpunkt. '+missing.length+' warten noch auf eine Zuordnung.';
  const picker=$('radarSpotSelect');
  if(picker){
   const previous=picker.value;
@@ -111,7 +111,7 @@ function showResults(){
    const detail=external?'<span class="radar-source-badge is-external">OPENSTREETMAP</span>':'<span class="radar-source-badge is-mine">MEINE LISTE</span>';
    const scoreLine=external?'<span>Keine FOODHUNT-Bewertung</span>':(r!==null?'<span>★ Meine Note: '+format(r)+'</span>':'<span>Noch nicht bewertet</span>')+(v!==null&&Number.isFinite(v)?'<span>◈ '+format(v)+'</span>':'');
    const action=external?(linkCandidate?'<button type="button" data-discover-link="'+safe(s.osmId)+'" data-target-spot="'+safe(linkCandidate.id)+'">↗ Zuordnen</button>':'<button type="button" data-discover-save="'+safe(s.osmId)+'">＋ Merken</button>'):'<button type="button" data-radar-spot="'+safe(s.id)+'">Details</button>';
-   return '<article class="radar-result'+(external?' radar-result-external':'')+'" data-radar-id="'+safe(s.id)+'"><div class="radar-result-icon">'+safe(category.emoji)+'</div><div class="radar-result-body"><div class="radar-result-topline">'+detail+'<span>'+meters(d)+'</span></div><strong>'+safe(s.name)+'</strong><div class="radar-result-ratings">'+scoreLine+'</div>'+ (linkCandidate?'<p class="radar-link-hint">Passt möglicherweise zu deinem gespeicherten Spot. Standort bestätigen.</p>':'')+(best?'<p class="radar-best">✦ Bester Bite: '+safe(best.name)+' · '+format(best.score)+'</p>':'')+'<div class="radar-result-actions">'+action+'<a href="'+safe(nav)+'" target="_blank" rel="noopener noreferrer">Route ↗</a></div></div></article>';
+   return '<article class="radar-result'+(external?' radar-result-external':'')+'" data-radar-id="'+safe(s.id)+'"><div class="radar-result-icon">'+safe(category.emoji)+'</div><div class="radar-result-body"><div class="radar-result-topline">'+detail+'<span>'+'≈ '+meters(d)+(s.referencePin?' · Richtwert':'')+'</span></div><strong>'+safe(s.name)+'</strong><div class="radar-result-ratings">'+scoreLine+'</div>'+ (linkCandidate?'<p class="radar-link-hint">Passt möglicherweise zu deinem gespeicherten Spot. Standort bestätigen.</p>':'')+(best?'<p class="radar-best">✦ Bester Bite: '+safe(best.name)+' · '+format(best.score)+'</p>':'')+'<div class="radar-result-actions">'+action+'<a href="'+safe(nav)+'" target="_blank" rel="noopener noreferrer">Route ↗</a></div></div></article>';
   }).join('');
  }
  available();return matches;
@@ -396,7 +396,7 @@ $('radarPlaceForm').addEventListener('submit',async(event)=>{
   const place=Array.isArray(found)?found.find(p=>valid(Number(p.lat),Number(p.lon))):null;
   if(!place)throw new Error('Ort nicht gefunden. Versuche zum Beispiel „Geesthacht, Deutschland“.');
   const previous=position;
-  position={lat:Number(place.lat),lon:Number(place.lon),accuracy:null,manual:true};
+  position={lat:Number(place.lat),lon:Number(place.lon),accuracy:null,manual:true,city:String(place.name||place.display_name||search).split(',')[0].trim().slice(0,80)};
   if(previous&&distance(previous.lat,previous.lon,position.lat,position.lon)>1){
    lastDiscovery=null;discovered=[];
   }
@@ -465,10 +465,15 @@ $('spotAddress').addEventListener('input',()=>{
  // Text changes invalidate earlier coordinates to avoid stale pins.
  if($('spotLat').value||$('spotLon').value)clearPin('Adresse verändert. Bitte Standort erneut bestätigen, bevor der Spot auf der Karte erscheint.');
 });
+$('spotCity').addEventListener('input',()=>{
+ if($('spotLat').value||$('spotLon').value)clearPin('Stadt verändert. Bitte Standort erneut bestätigen.');
+});
 $('spotClearLocation').addEventListener('click',()=>clearPin());
 function selectPin(point){
  const lat=Number(point.lat),lon=Number(point.lon);
  if(!valid(lat,lon))return;
+ const city=point.address?.city||point.address?.town||point.address?.village;
+ if(city)$('spotCity').value=String(city).slice(0,80);
  $('spotAddress').value=String(point.display_name||'').slice(0,180);
  $('spotAddress').dispatchEvent(new Event('input',{bubbles:true}));
  $('spotLat').value=String(lat);$('spotLon').value=String(lon);
@@ -482,7 +487,8 @@ $('spotGeocode').addEventListener('click',async()=>{
  if(!name&&!address){modalStatus('Bitte trage zunächst den Restaurantnamen oder eine Adresse ein.');return}
  const now=Date.now();
  if(now-Math.max(lastGeocode,lastPlaceLookup)<1200){modalStatus('Bitte einen kurzen Moment vor der nächsten Suche warten.');return}
- const q=address||name;
+ const city=$('spotCity').value.trim();
+ const q=[address||name,city&&!address.toLowerCase().includes(city.toLowerCase())?city:''].filter(Boolean).join(', ');
  lastGeocode=now;geocoding=true;
  const btn=$('spotGeocode');btn.disabled=true;btn.textContent='Suche läuft …';
  modalStatus('Suche bei OpenStreetMap nach: '+q);
@@ -531,11 +537,34 @@ document.addEventListener('foodhunt:spot-form-opened',()=>{
  modalStatus();
 });
 document.addEventListener('foodhunt:datachange',renderAll);
+function setRadarOrigin(next){
+ if(!next)return;
+ ++requestSerial;activeDiscoveryController?.abort();discoverLoading=false;
+ discovered=[];lastDiscovery=null;discoverBackoffUntil=0;
+ position=next;
+ $('radarRetry').disabled=false;
+ $('radarPlaceInput').value=next.city||'';
+ status(next.manual?'Suchort: '+next.city+' · Luftlinie ab Ortsmitte':'Luftlinie ab GPS-Standort · Genauigkeit etwa '+Math.round(next.accuracy||0)+' m.','success');
+ document.dispatchEvent(new Event('foodhunt:radar-position'));
+}
+document.addEventListener('foodhunt:radar-position',()=>{
+ for(const button of $('radarCities').querySelectorAll('button'))button.setAttribute('aria-pressed',String(position?.manual&&position.city===button.textContent||false));
+});
+$('radarCities').addEventListener('click',e=>{
+ const button=e.target.closest('button');
+ if(!button)return;
+ setRadarOrigin(window.FOODHUNT_API.cityCenter(button.textContent));
+ renderAll();
+ if(!window.FOODHUNT_GOOGLE_RADAR?.isActive?.())fetchNearby({force:true});
+});
 document.addEventListener('foodhunt:radar-open',()=>{
+ // Browse GPS stays local. Only a selected city is carried into network discovery.
+ const next=window.FOODHUNT_API.getBrowseOrigin();
+ if(next?.manual&&(!position||position.lat!==next.lat||position.lon!==next.lon||!!position.manual!==!!next.manual))setRadarOrigin(next);
  if(position){renderAll();if(!window.FOODHUNT_GOOGLE_RADAR?.isActive?.())fetchNearby();}else available();
 });
 window.FOODHUNT_RADAR={
- getPosition:()=>position?{lat:position.lat,lon:position.lon,manual:!!position.manual}:null,
+ getPosition:()=>position?{...position,manual:!!position.manual}:null,
  getRadius:radius,
  getCategory:()=>String($('radarCategory').value||''),
  refresh:()=>renderAll()

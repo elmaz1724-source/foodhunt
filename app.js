@@ -50,7 +50,121 @@ const $=id=>document.getElementById(id);
 const escapeHTML=str=>String(str??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toFixed(1).replace('.',',');
 const category=id=>categories.find(c=>c.id===id)||{name:'Andere',emoji:'🍽️'};
-const mapsQuery=s=>[s.name,(typeof s.address==='string'&&s.address.trim())||'Hamburg'].join(', ');
+// City references are approximate central points. Device coordinates remain in memory.
+const centers=new Map([['Tetovo',[42.0099,20.9714]],['Gostivar',[41.79627,20.90799]],['Hamburg',[53.551086,9.993682]]]);
+const seedById=new Map(seedSpots.map(s=>[s.id,s]));
+// Reference locations, not user pins. Sources and branch limitations in docs/locations.md.
+const references=new Map([
+ ['mk-tetovo-das-donner-haus',[42.007546,20.975151]],
+ ['mk-tetovo-brumarte',[42.009592,20.976904]],
+ ['mk-tetovo-kod',[41.998532,20.958763]],
+ ['mk-tetovo-patara',[42.00668,20.968724]],
+ ['mk-gostivar-dolcino',[41.797901,20.913056]],
+ ['mk-gostivar-vitamin-aga',[41.796991,20.908287]],
+ ['burger-2',[53.55171,9.99521]],['burger-3',[53.56427,9.96533]],['doener-13',[53.54177,10.10609]]
+]);
+const canonicalCity=value=>{
+ const name=String(value||'').trim();
+ return [...centers.keys()].find(c=>normalized(c)===normalized(name))||name;
+};
+function spotCity(s){
+ if(typeof s.city==='string')return canonicalCity(s.city);
+ const address=normalized(s.address);
+ for(const city of centers.keys())if(address.includes(normalized(city)))return city;
+ const seed=seedById.get(s.id);
+ if(seed&&seed.name===s.name&&!address&&!seed.city)return 'Hamburg';
+ return '';
+}
+function pointFor(s){
+ if(Number.isFinite(s.latitude)&&Number.isFinite(s.longitude)&&Math.abs(s.latitude)<=90&&Math.abs(s.longitude)<=180)return [s.latitude,s.longitude];
+ const seed=seedById.get(s.id);
+ if(!seed||seed.name!==s.name||normalized(s.address)!==normalized(seed.address)||spotCity(s)!==(seed.city||'Hamburg')||s.hideReference)return null;
+ return references.get(s.id)||null;
+}
+function withPoint(s){
+ const pin=pointFor(s);
+ return pin&&!Number.isFinite(s.latitude)?{...s,latitude:pin[0],longitude:pin[1],referencePin:true}:s;
+}
+let cityFilter='',origin=null,requestNumber=0;
+try{cityFilter=canonicalCity(localStorage.getItem('foodhunt-city-v1')).slice(0,80)}catch{}
+function centerOf(city){
+ const pair=centers.get(city);
+ return pair?{lat:pair[0],lon:pair[1],manual:true,city}:null;
+}
+origin=centerOf(cityFilter);
+function away(s){
+ const pt=pointFor(s);
+ if(!origin||!pt)return Infinity;
+ const rad=Math.PI/180;
+ const h=Math.sin((pt[0]-origin.lat)*rad/2)**2+Math.cos(origin.lat*rad)*Math.cos(pt[0]*rad)*Math.sin((pt[1]-origin.lon)*rad/2)**2;
+ return 12742000*Math.asin(Math.sqrt(Math.min(1,h)));
+}
+function locationLine(s){
+ if(!origin)return '';
+ const m=away(s);
+ if(!Number.isFinite(m))return '<span class="spot-distance unmapped">Kartenpunkt fehlt</span>';
+ if(!origin.manual&&origin.accuracy>m&&origin.accuracy>=10)return '<span class="spot-distance">Innerhalb der GPS-Ungenauigkeit</span>';
+ const label=m<10?'unter 10 m':m<995?Math.round(m/10)*10+' m':(m/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' km';
+ return '<span class="spot-distance">≈ '+label+(!Number.isFinite(s.latitude)?' · Richtwert':'')+'</span>';
+}
+function updatePlaceControls(){
+ const cities=new Map();
+ for(const c of [...centers.keys(),...spots.map(spotCity),cityFilter])if(c&&!cities.has(normalized(c)))cities.set(normalized(c),c);
+ const select=$('browseCity');
+ select.replaceChildren(new Option('Alle Städte',''));
+ $('spotCities').replaceChildren();
+ for(const c of cities.values()){
+  select.add(new Option(c,c));
+  $('spotCities').append(new Option(c,c));
+ }
+ if(origin&&!origin.manual)select.add(new Option('GPS ausschalten','@off'));
+ select.add(new Option('Anderen Ort suchen …','@radar'));
+ select.value=cities.get(normalized(cityFilter))||'';
+ $('browseGps').setAttribute('aria-pressed',String(!!origin&&!origin.manual));
+ $('sortSelect').querySelector('[value="distance"]').disabled=!origin;
+ $('placeNote').textContent=origin?(origin.manual?'Luftlinie ab '+origin.city+' · Ortsmitte':'Luftlinie ab deinem Standort · GPS ±'+Math.round(origin.accuracy||0)+' m')+(origin.manual?'':' · Zum Aktualisieren erneut tippen'):(cityFilter?'Für Entfernungen „Mein Standort“ wählen.':'');
+}
+function choosePlace(city,point){
+ ++requestNumber;
+ $('browseGps').disabled=false;
+ cityFilter=city;origin=point;
+ try{if(city)localStorage.setItem('foodhunt-city-v1',city);else localStorage.removeItem('foodhunt-city-v1')}catch{}
+ if(origin)ui.sort='distance';
+ else if(ui.sort==='distance')ui.sort='default';
+ $('sortSelect').value=ui.sort;
+ updatePlaceControls();renderSpots();
+}
+$('browseCity').addEventListener('change',e=>{
+ const city=e.target.value;
+ if(city==='@off'){choosePlace(cityFilter,centerOf(cityFilter));return;}
+ if(city==='@radar'){
+  updatePlaceControls();setView('nearby');$('radarPlaceInput').focus();return;
+ }
+ choosePlace(city,centerOf(city));
+});
+$('browseGps').addEventListener('click',()=>{
+ const ticket=++requestNumber;
+ const failed=()=>{
+  if(ticket!==requestNumber)return;
+  $('browseGps').disabled=false;
+  updatePlaceControls();
+  $('placeNote').textContent='GPS nicht verfügbar. Bitte Standort freigeben oder eine Stadt wählen. '+$('placeNote').textContent;
+ };
+ if(!navigator.geolocation||!window.isSecureContext)return failed();
+ $('browseGps').disabled=true;$('placeNote').textContent='Standort wird ermittelt …';
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+  if(ticket!==requestNumber)return;
+  choosePlace(cityFilter,{lat:coords.latitude,lon:coords.longitude,manual:false,accuracy:coords.accuracy});
+ },failed,{enableHighAccuracy:true,maximumAge:15000,timeout:12000});
+});
+document.addEventListener('foodhunt:radar-position',()=>{
+ const p=window.FOODHUNT_RADAR?.getPosition();
+ if(!p)return;
+ const city=p.manual?canonicalCity(p.city):'';
+ choosePlace(city,{...p,city});
+});
+
+const mapsQuery=s=>[s.name,(typeof s.address==='string'&&s.address.trim())||spotCity(s)].filter(Boolean).join(', ');
 const mapsUrl=s=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(mapsQuery(s));
 const directionsUrl=s=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(mapsQuery(s));
 
@@ -104,6 +218,7 @@ function renderRankings(){
  document.querySelectorAll('[data-metric]').forEach(b=>{const active=b.dataset.metric===metric;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
 }
 function filteredSpots(){let list=spots.filter(s=>{
+ if(cityFilter&&normalized(spotCity(s))!==normalized(cityFilter))return false;
  if(ui.category&&s.category!==ui.category)return false;
  if(ui.filter==='unvisited'&&s.visited)return false;
  if(ui.filter==='visited'&&!s.visited)return false;
@@ -111,7 +226,8 @@ function filteredSpots(){let list=spots.filter(s=>{
  if(ui.filter==='favorite'&&!s.favorite)return false;
  if(ui.search&&!(`${s.name} ${category(s.category).name} ${s.dish||''} ${s.note||''} ${s.city||''} ${s.address||''} ${(Array.isArray(s.products)?s.products:[]).map(p=>[p.name,p.note].join(' ')).join(' ')}`).toLocaleLowerCase('de').includes(ui.search.toLocaleLowerCase('de')))return false;
  return true});
- if(ui.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'de'));
+ if(ui.sort==='distance')list.sort((a,b)=>away(a)-away(b));
+ else if(ui.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'de'));
  else if(ui.sort==='rating')list.sort((a,b)=>(scoreFor(b)??-1)-(scoreFor(a)??-1));
  else if(ui.sort==='value')list.sort((a,b)=>(b.valueScore??-1)-(a.valueScore??-1));
  else if(ui.sort==='new')list.sort((a,b)=>(b.addedAt||'').localeCompare(a.addedAt||''));
@@ -130,11 +246,11 @@ function renderSpots(){
   const hasTaste=rating!==null&&rating!==undefined;
   const hasValue=s.valueScore!==null&&s.valueScore!==undefined;
   const scores=(hasTaste||hasValue)?`<span class="spot-dual-ratings">${hasTaste?`<span class="mini-rating taste"><span class="mini-rating-label">Gesamt</span><strong>${fmt(rating)}</strong></span>`:''}${hasValue?`<span class="mini-rating value"><span class="mini-rating-label">Preis-Leistung</span><strong>${fmt(s.valueScore)}</strong></span>`:''}</span>`:`<span class="spot-status">${s.visited?'Bereits besucht':'Noch nicht getestet'}</span>`;
-  return `<article class="spot-card cat-tone-${tint} ${s.favorite?'is-favorite':''}"><div class="spot-cover"><span class="spot-cover-orbit" aria-hidden="true"></span><span class="spot-cover-emoji" aria-hidden="true">${escapeHTML(c.emoji)}</span>${badge}<button class="favorite-heart ${s.favorite?'active':''}" type="button" data-favorite="${escapeHTML(s.id)}" aria-pressed="${s.favorite?'true':'false'}" aria-label="${escapeHTML(s.name)} ${s.favorite?'aus Favoriten entfernen':'als Favorit speichern'}" title="${s.favorite?'Aus Favoriten entfernen':'Zu Favoriten hinzufügen'}"><svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg></button></div><button class="spot-card-main" type="button" data-spot="${escapeHTML(s.id)}"><span class="spot-category"><span class="category-dot"></span> ${escapeHTML(c.name)}${s.city?` · ${escapeHTML(s.city)}`:''}</span><h3>${escapeHTML(s.name)}</h3>${product.best?`<div class="spot-best-item"><span class="best-item-label">Bester Bite</span><span class="best-item-name">${escapeHTML(product.best.name)}</span><strong>★ ${fmt(product.best.score)}</strong></div><span class="spot-product-count">${product.total} Gericht${product.total===1?'':'e'} getestet</span>`:'' }<div class="spot-footer">${scores}<span class="spot-enter" aria-hidden="true">↗</span></div></button><a class="spot-map-link" href="${escapeHTML(mapsUrl(s))}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(s.name)} – ${escapeHTML(mapLabel)}"><span class="spot-map-icon" aria-hidden="true">⌖</span>${escapeHTML(mapLabel)}<span aria-hidden="true">↗</span></a></article>`;
+  return `<article class="spot-card cat-tone-${tint} ${s.favorite?'is-favorite':''}"><div class="spot-cover"><span class="spot-cover-orbit" aria-hidden="true"></span><span class="spot-cover-emoji" aria-hidden="true">${escapeHTML(c.emoji)}</span>${badge}<button class="favorite-heart ${s.favorite?'active':''}" type="button" data-favorite="${escapeHTML(s.id)}" aria-pressed="${s.favorite?'true':'false'}" aria-label="${escapeHTML(s.name)} ${s.favorite?'aus Favoriten entfernen':'als Favorit speichern'}" title="${s.favorite?'Aus Favoriten entfernen':'Zu Favoriten hinzufügen'}"><svg class="heart-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg></button></div><button class="spot-card-main" type="button" data-spot="${escapeHTML(s.id)}"><span class="spot-category"><span class="category-dot"></span> ${escapeHTML(c.name)}${spotCity(s)?` · ${escapeHTML(spotCity(s))}`:''}</span><h3>${escapeHTML(s.name)}</h3>${locationLine(s)}${product.best?`<div class="spot-best-item"><span class="best-item-label">Bester Bite</span><span class="best-item-name">${escapeHTML(product.best.name)}</span><strong>★ ${fmt(product.best.score)}</strong></div><span class="spot-product-count">${product.total} Gericht${product.total===1?'':'e'} getestet</span>`:'' }<div class="spot-footer">${scores}<span class="spot-enter" aria-hidden="true">↗</span></div></button><a class="spot-map-link" href="${escapeHTML(mapsUrl(s))}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHTML(s.name)} – ${escapeHTML(mapLabel)}"><span class="spot-map-icon" aria-hidden="true">⌖</span>${escapeHTML(mapLabel)}<span aria-hidden="true">↗</span></a></article>`;
  }).join('');
 }
 function render(){
- renderStats();renderSideCategories();renderCategories();renderRankings();renderSpots();renderMkGuide();
+ renderStats();renderSideCategories();renderCategories();renderRankings();renderSpots();renderMkGuide();updatePlaceControls();
  document.querySelectorAll('.filter-pill').forEach(b=>b.classList.toggle('active',b.dataset.filter===ui.filter));
  document.querySelectorAll('.nav-link[data-view]').forEach(b=>{
   const active=b.dataset.view===ui.view;b.classList.toggle('selected',active);
@@ -180,9 +296,9 @@ window.addEventListener('popstate',e=>{
 function openModal(type='spot',id=null){$('modalBackdrop').classList.remove('hidden');document.body.style.overflow='hidden';$('spotForm').classList.toggle('hidden',type!=='spot');$('categoryForm').classList.toggle('hidden',type!=='category');$('backupPanel').classList.toggle('hidden',type!=='backup');$('modalTitle').textContent=type==='spot'?(id?'Spot bearbeiten':'Spot hinzufügen'):type==='category'?'Neue Food-Kategorie':'Daten sichern & laden';
  if(type==='spot'){
   $('spotCategory').innerHTML=categories.map(c=>`<option value="${escapeHTML(c.id)}">${escapeHTML(c.emoji)} ${escapeHTML(c.name)}</option>`).join('');
-  const s=spots.find(x=>x.id===id);$('spotId').value=s?.id||'';$('spotName').value=s?.name||'';$('spotCategory').value=s?.category||ui.category||categories[0]?.id||'';$('spotVisited').value=String(s?.visited||false);$('spotScore').value=s?.score??'';$('spotValueScore').value=s?.valueScore??'';$('spotDish').value=s?.dish||'';$('spotNote').value=s?.note||'';$('spotAddress').value=s?.address||'';$('spotFavorite').checked=!!s?.favorite;$('spotLat').value=Number.isFinite(Number(s?.latitude))&&s?.latitude!==null&&s?.latitude!==undefined?String(s.latitude):'';$('spotLon').value=Number.isFinite(Number(s?.longitude))&&s?.longitude!==null&&s?.longitude!==undefined?String(s.longitude):'';$('deleteSpot').classList.toggle('hidden',!s);syncMapsLinks();document.dispatchEvent(new CustomEvent('foodhunt:spot-form-opened',{detail:{editing:!!s}}));if(window.innerWidth>720&&!s)$('spotName').focus();
+  const s=spots.find(x=>x.id===id);$('spotId').value=s?.id||'';$('spotName').value=s?.name||'';$('spotCategory').value=s?.category||ui.category||categories[0]?.id||'';$('spotVisited').value=String(s?.visited||false);$('spotScore').value=s?.score??'';$('spotValueScore').value=s?.valueScore??'';$('spotDish').value=s?.dish||'';$('spotNote').value=s?.note||'';$('spotAddress').value=s?.address||'';$('spotCity').value=s?spotCity(s):cityFilter;$('spotFavorite').checked=!!s?.favorite;$('spotLat').value=Number.isFinite(Number(s?.latitude))&&s?.latitude!==null&&s?.latitude!==undefined?String(s.latitude):'';$('spotLon').value=Number.isFinite(Number(s?.longitude))&&s?.longitude!==null&&s?.longitude!==undefined?String(s.longitude):'';$('deleteSpot').classList.toggle('hidden',!s);syncMapsLinks();document.dispatchEvent(new CustomEvent('foodhunt:spot-form-opened',{detail:{editing:!!s}}));if(window.innerWidth>720&&!s)$('spotName').focus();
  }else if(type==='category'){$('newCategoryName').value='';$('newCategoryEmoji').value='🍽️';$('newCategoryName').focus()}}
-function syncMapsLinks(){const name=$('spotName').value.trim(),address=$('spotAddress').value.trim();$('spotLocationBox').classList.toggle('hidden',!name);if(!name)return;const s={name,address};$('spotMapsLink').href=mapsUrl(s);$('spotMapsHint').textContent=address?'Adresse hinterlegt – bitte den Treffer prüfen':'Ohne Adresse: Suche nach dem Namen in Hamburg';$('spotDirectionsLink').classList.toggle('hidden',!address);if(address)$('spotDirectionsLink').href=directionsUrl(s)}
+function syncMapsLinks(){const name=$('spotName').value.trim(),address=$('spotAddress').value.trim();$('spotLocationBox').classList.toggle('hidden',!name);if(!name)return;const s={name,address,city:$('spotCity').value.trim()};$('spotMapsLink').href=mapsUrl(s);$('spotMapsHint').textContent=address?'Adresse hinterlegt – bitte den Treffer prüfen':'Suche nach dem Namen'+(s.city?' in '+s.city:'');$('spotDirectionsLink').classList.toggle('hidden',!address);if(address)$('spotDirectionsLink').href=directionsUrl(s)}
 function closeModal(){$('modalBackdrop').classList.add('hidden');document.body.style.overflow=''}
 function saveSpot(e){
  e.preventDefault();
@@ -211,7 +327,8 @@ function saveSpot(e){
  const entry={
   id:prev?.id||('custom-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)),
   name,category:categoryId,score,valueScore,
-  ...(prev?.city?{city:prev.city}:{}),
+  city:canonicalCity($('spotCity').value),
+  ...(prev?.hideReference||prev?.latitude!=null&&latitude===null?{hideReference:true}:{}),
   visited:$('spotVisited').value==='true'||score!==null||valueScore!==null||products.length>0,
   suggested:prev?.suggested||false,favorite:$('spotFavorite').checked,
   dish:$('spotDish').value.trim(),note:$('spotNote').value.trim(),
@@ -253,7 +370,7 @@ async function importBackup(e){const file=e.target.files?.[0];if(!file)return;tr
 function surprise(){const pool=spots.filter(s=>!s.visited&&(ui.category?ui.category===s.category:true));if(!pool.length){toast('Keine offenen Spots in dieser Kategorie');return}const chosen=pool[Math.floor(Math.random()*pool.length)];openModal('spot',chosen.id);toast('Dein nächster Food-Spot: '+chosen.name+' ✳')}
 $('todayDate').textContent=new Intl.DateTimeFormat('de-DE',{day:'2-digit',month:'short',year:'numeric'}).format(new Date()).toUpperCase();
 document.addEventListener('click',e=>{const favorite=e.target.closest('[data-favorite]');if(favorite){toggleFavorite(favorite.dataset.favorite,favorite);return}const nav=e.target.closest('[data-view]');if(nav){if(nav.tagName==='A')e.preventDefault();setView(nav.dataset.view);return}const cat=e.target.closest('[data-category]');if(cat){setCategory(cat.dataset.category);return}const spot=e.target.closest('[data-spot]');if(spot){openModal('spot',spot.dataset.spot);return}});
-$('addSpotTop').onclick=() =>openModal('spot');$('mobileCreateSpot').onclick=()=>openModal('spot');$('profileBackup').onclick=()=>openModal('backup');$('restoreMkGuide')?.addEventListener('click',restoreMkGuide);$('addSpotSection').onclick=()=>openModal('spot');$('emptyAdd').onclick=()=>openModal('spot');$('addCategoryButton').onclick=()=>openModal('category');$('quickCategory').onclick=()=>openModal('category');$('backupButton').onclick=()=>openModal('backup');$('exploreButton').onclick=()=>setView('discover');$('surpriseButton').onclick=surprise;$('closeModal').onclick=closeModal;$('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});$('spotName').addEventListener('input',syncMapsLinks);$('spotAddress').addEventListener('input',syncMapsLinks);$('ratingMetricTabs').addEventListener('click',e=>{const button=e.target.closest('[data-metric]');if(!button)return;ui.ratingMetric=['score','valueScore','products'].includes(button.dataset.metric)?button.dataset.metric:'score';renderRankings()});$('spotForm').addEventListener('submit',saveSpot);$('categoryForm').addEventListener('submit',addCategory);$('deleteSpot').onclick=removeSpot;$('exportData').onclick=backup;$('importData').addEventListener('change',importBackup);let foodhuntSearchTimer=null;
+$('addSpotTop').onclick=() =>openModal('spot');$('mobileCreateSpot').onclick=()=>openModal('spot');$('profileBackup').onclick=()=>openModal('backup');$('restoreMkGuide')?.addEventListener('click',restoreMkGuide);$('addSpotSection').onclick=()=>openModal('spot');$('emptyAdd').onclick=()=>openModal('spot');$('addCategoryButton').onclick=()=>openModal('category');$('quickCategory').onclick=()=>openModal('category');$('backupButton').onclick=()=>openModal('backup');$('exploreButton').onclick=()=>setView('discover');$('surpriseButton').onclick=surprise;$('closeModal').onclick=closeModal;$('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});$('spotName').addEventListener('input',syncMapsLinks);$('spotAddress').addEventListener('input',syncMapsLinks);$('spotCity').addEventListener('input',syncMapsLinks);$('ratingMetricTabs').addEventListener('click',e=>{const button=e.target.closest('[data-metric]');if(!button)return;ui.ratingMetric=['score','valueScore','products'].includes(button.dataset.metric)?button.dataset.metric:'score';renderRankings()});$('spotForm').addEventListener('submit',saveSpot);$('categoryForm').addEventListener('submit',addCategory);$('deleteSpot').onclick=removeSpot;$('exportData').onclick=backup;$('importData').addEventListener('change',importBackup);let foodhuntSearchTimer=null;
 const updateSpotSearch=()=>{
   clearTimeout(foodhuntSearchTimer);
   foodhuntSearchTimer=setTimeout(()=>{renderSpots();foodhuntSearchTimer=null},110);
@@ -269,6 +386,9 @@ $('searchInput').addEventListener('compositionend',e=>{
 });$('sortSelect').addEventListener('change',e=>{ui.sort=e.target.value;renderSpots()});$('quickFilters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;ui.filter=b.dataset.filter;render()});
 window.FOODHUNT_API={
  getSpots:()=>copy(spots),
+ getMappedSpots:()=>copy(spots.map(withPoint)),
+ cityCenter:city=>centerOf(city),
+ getBrowseOrigin:()=>origin?{...origin}:null,
  getCategories:()=>copy(categories),
  openSpot:id=>{if(spots.some(s=>s.id===id))openModal('spot',id)},
  assignDiscoveredToSpot:(place,spotId)=>{
@@ -301,5 +421,6 @@ window.FOODHUNT_API={
 };
 let initialView='home';
 try{if(NAV_VIEWS.has(history.state?.foodhuntView))initialView=history.state.foodhuntView}catch{}
+if(origin){ui.sort='distance';$('sortSelect').value='distance'}
 if(initialView==='home')render();else setView(initialView,{fromHistory:true});
 })();

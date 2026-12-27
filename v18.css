@@ -91,3 +91,22 @@ html[data-theme="dark"]{color-scheme:dark}
     scroll-behavior:auto;
   }
 }
+
+/* Location controls use native menus and 44px touch targets. */
+.place-tools,#radarCities,.place-choice,#browseGps{display:flex;align-items:center;gap:8px;min-width:0}
+.place-tools{margin:0 0 12px;flex-wrap:wrap}
+.place-choice,#browseGps,#radarCities button{box-sizing:border-box;min-height:46px;background:var(--surface);color:var(--ink);border:1px solid var(--v3-border);border-radius:15px;padding:0 13px;font:600 14px/1.3 'DM Sans',system-ui,sans-serif}
+.place-choice{flex:1 1 130px;max-width:320px}
+.place-choice svg,#browseGps svg{flex:none}
+.place-choice select{width:100%;min-width:0;background:transparent;color:inherit;border:0;min-height:44px;font:inherit;font-size:16px;cursor:pointer;text-overflow:ellipsis}
+.place-choice option{color:var(--ink);background:var(--surface)}
+#browseGps,#radarCities button{cursor:pointer;touch-action:manipulation;justify-content:center}
+#browseGps[aria-pressed=true],#radarCities button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#radarCities{flex-wrap:wrap;margin:12px 0}
+#radarCities button{border-radius:24px;min-height:44px;flex:0 1 auto}
+.place-note{font-size:13px;line-height:1.45;margin:0 0 14px;color:var(--ink);opacity:.83;overflow-wrap:anywhere}
+.place-note:empty{display:none}
+.spot-card .spot-distance{display:block;color:var(--ink);font-weight:600;font-size:13px;line-height:1.4;margin:3px 0 7px}
+.spot-card .spot-distance.unmapped{font-weight:400;opacity:.72}
+#spotCity{font-size:16px}
+@media(max-width:420px){.place-choice,#browseGps,#radarCities button{padding:0 10px;gap:5px;font-size:13px}.place-choice{max-width:none}.place-tools{gap:7px}#radarCities{gap:6px}}
