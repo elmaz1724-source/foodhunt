@@ -21,7 +21,7 @@ function mergeNewSeeds(key, existing, latest, storageKey){
 mergeNewSeeds(KNOWN_SEEDS_KEY,spots,seedSpots,SPOT_KEY);
 mergeNewSeeds(KNOWN_CATS_KEY,categories,seedCategories,CAT_KEY);
 // Older local backups may have skipped the release that added the guide.
-const mkGuide=seedSpots.filter(s=>/^mk-(tetovo|gostivar|region)-/.test(s.id));
+const mkGuide=seedSpots.filter(s=>/^(mk-(tetovo|gostivar|region)-|xk-)/.test(s.id));
 const normalized=value=>String(value??'').trim().toLocaleLowerCase('de');
 function missingMkGuide(){
  const ids=new Set(spots.map(s=>s.id));
@@ -38,7 +38,7 @@ function renderMkGuide(){
 function restoreMkGuide(){
  const missing=missingMkGuide();
  if(!missing.length)return;
- if(!window.confirm(missing.length+' fehlende Spots aus Nordmazedonien hinzufügen? Deine bisherigen Einträge bleiben unverändert.'))return;
+ if(!window.confirm(missing.length+' fehlende Spots aus Nordmazedonien und Kosovo hinzufügen? Deine bisherigen Einträge bleiben unverändert.'))return;
  const categoryIds=new Set(categories.map(c=>c.id));
  const required=new Set(missing.map(s=>s.category));
  categories.push(...copy(seedCategories.filter(c=>required.has(c.id)&&!categoryIds.has(c.id))));
