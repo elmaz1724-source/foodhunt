@@ -515,3 +515,609 @@ window.FOODHUNT_SPOTS.push(...[
  const city=regionCity||(cityKey==='tetovo'?'Tetovo':'Gostivar');
  return {id:'mk-'+cityKey+'-'+slug,name,category,city,address:[street,city,'Nordmazedonien'].filter(Boolean).join(', '),score:null,valueScore:null,visited:false,suggested:true,favorite:false,dish:'',note:'Probieren: '+tip,products:[],addedAt:'2026-12-30'};
 }));
+
+// Kosovo food guide: curated untested suggestions, 2026-12-30.
+window.FOODHUNT_SPOTS.push(...[
+  [
+    "Prishtina",
+    "beksefers",
+    "Beksefer’s Steakhouse",
+    "steak",
+    "Ramiz Cërrnica",
+    "Ribeye"
+  ],
+  [
+    "Prishtina",
+    "master",
+    "Master Steakhouse",
+    "steak",
+    "Faruk Begolli",
+    "Ribeye oder T-Bone"
+  ],
+  [
+    "Prishtina",
+    "churrasco",
+    "Churrasco I Steakhouse",
+    "steak",
+    "Fehmi Agani 76",
+    "Ribeye"
+  ],
+  [
+    "Prishtina",
+    "thana",
+    "Thana & Redon",
+    "steak",
+    "Sheshi Ibrahim Rugova",
+    "Saisonales Menü"
+  ],
+  [
+    "Prishtina",
+    "salt",
+    "SALT Prishtina",
+    "asian",
+    "Fehmi Agani 2",
+    "Sushi oder mediterrane Küche"
+  ],
+  [
+    "Prishtina",
+    "gresa",
+    "Princesha Gresa",
+    "steak",
+    "Fehmi Agani 170",
+    "Rinderfilet"
+  ],
+  [
+    "Prishtina",
+    "soma",
+    "Soma Slow Food",
+    "albanian",
+    "Gërmia",
+    "Saisonale regionale Küche"
+  ],
+  [
+    "Prishtina",
+    "liburnia",
+    "Liburnia",
+    "albanian",
+    "",
+    "Lamm oder Paqë"
+  ],
+  [
+    "Prishtina",
+    "renaissance",
+    "Renaissance",
+    "albanian",
+    "",
+    "Saisonales Menü"
+  ],
+  [
+    "Prishtina",
+    "illyrian",
+    "Illyrian Castle",
+    "albanian",
+    "Holger Petersen",
+    "Lamm und Fli"
+  ],
+  [
+    "Prishtina",
+    "shaban",
+    "Qebaptore Shaban",
+    "balkan",
+    "",
+    "Qebapa"
+  ],
+  [
+    "Prishtina",
+    "picadilly",
+    "Burektore Picadilly",
+    "balkan",
+    "",
+    "Fleischburek"
+  ],
+  [
+    "Prishtina",
+    "mama",
+    "Mama Mantia",
+    "balkan",
+    "Bajram Kelmendi 35",
+    "Mantia"
+  ],
+  [
+    "Prishtina",
+    "smash-co",
+    "Smash Burger CO - Qafa",
+    "burger",
+    "",
+    "Smashburger"
+  ],
+  [
+    "Prishtina",
+    "smash-tirana",
+    "Smash Burger Tirana Prishtina",
+    "burger",
+    "M567+728",
+    "Double Smashburger"
+  ],
+  [
+    "Prishtina",
+    "munchies",
+    "Munchies Smash Burgers",
+    "burger",
+    "",
+    "Smashburger"
+  ],
+  [
+    "Prishtina",
+    "heavy-hit",
+    "HEAVY HIT Burgers - Shesh",
+    "burger",
+    "",
+    "Burger"
+  ],
+  [
+    "Prishtina",
+    "smash-prishtina",
+    "Smashburger Prishtina",
+    "burger",
+    "",
+    "Cheese Royal Burger"
+  ],
+  [
+    "Prishtina",
+    "urban",
+    "Urban Gastrolounge",
+    "chicken",
+    "Justiniani 12",
+    "Chicken Fingers"
+  ],
+  [
+    "Prishtina",
+    "sojubar",
+    "Sojubar",
+    "chicken",
+    "Lakrishtë",
+    "Korean Fried Chicken"
+  ],
+  [
+    "Prishtina",
+    "donera",
+    "Donera",
+    "doener",
+    "",
+    "Döner"
+  ],
+  [
+    "Prishtina",
+    "hook",
+    "Hook Fish&Chips",
+    "street",
+    "",
+    "Fish & Chips"
+  ],
+  [
+    "Prishtina",
+    "lotta",
+    "Lotta Napoletana",
+    "pizza",
+    "Meto Bajraktari 26",
+    "Neapolitanische Pizza"
+  ],
+  [
+    "Prishtina",
+    "jana",
+    "Jana Napoletana Pizza",
+    "pizza",
+    "Hajdar Dushi 30",
+    "Neapolitanische Pizza"
+  ],
+  [
+    "Prishtina",
+    "pastatore",
+    "Pastatore Eatery",
+    "pizza",
+    "Fehmi Agani 48/1",
+    "Frische Pasta"
+  ],
+  [
+    "Prishtina",
+    "capvin",
+    "Capvin13",
+    "pizza",
+    "Rruga B 178",
+    "Neapolitanische Pizza"
+  ],
+  [
+    "Prishtina",
+    "ponte",
+    "Ponte Vecchio",
+    "pizza",
+    "Fehmi Agani",
+    "Pasta Ponte Vecchio"
+  ],
+  [
+    "Prishtina",
+    "basilico",
+    "Basilico",
+    "pizza",
+    "",
+    "Pasta oder Pizza"
+  ],
+  [
+    "Prishtina",
+    "sushico",
+    "SushiCo",
+    "asian",
+    "Enver Zymberi",
+    "Sushi"
+  ],
+  [
+    "Prishtina",
+    "gorkha",
+    "Himalayan Gorkha",
+    "asian",
+    "",
+    "Nepalesische Küche"
+  ],
+  [
+    "Prishtina",
+    "baba",
+    "Baba Ganoush Meze",
+    "street",
+    "Johan V Hahn",
+    "Falafel und Mezze"
+  ],
+  [
+    "Prishtina",
+    "ginger",
+    "Ginger Brunchery",
+    "brunch",
+    "Ali Pashë Tepelena",
+    "Truffle Egg Croissant"
+  ],
+  [
+    "Prishtina",
+    "anna",
+    "ANNA’s Brunch",
+    "brunch",
+    "",
+    "Chicken Crunch Sandwich"
+  ],
+  [
+    "Prishtina",
+    "bon-bouquet",
+    "Bon Bouquet Café & Lounge",
+    "brunch",
+    "Behije Dashi 37",
+    "Shakshuka"
+  ],
+  [
+    "Prishtina",
+    "tartine",
+    "Tartine",
+    "brunch",
+    "Fehmi Agani 46/2",
+    "Tartine und Cheesecake"
+  ],
+  [
+    "Prishtina",
+    "sonder",
+    "Sonder",
+    "brunch",
+    "Ukë Bytyçi",
+    "Hausgemachte Bagels"
+  ],
+  [
+    "Prishtina",
+    "dotte",
+    "dotte",
+    "desserts",
+    "Shaqir Ingrishta",
+    "Cheesecake"
+  ],
+  [
+    "Prishtina",
+    "missini",
+    "MISSINI Sweets",
+    "desserts",
+    "Garibaldi 44",
+    "Trileçe oder Baklava"
+  ],
+  [
+    "Prishtina",
+    "elida",
+    "Elida Sweet Shop",
+    "desserts",
+    "Luan Haradinaj",
+    "Eis und Kuchen"
+  ],
+  [
+    "Prishtina",
+    "hamari",
+    "Hamari Agroturizëm",
+    "albanian",
+    "Zllatar - Gërmi",
+    "Langsam gegartes Lamm"
+  ],
+  [
+    "Fushë Kosovë",
+    "sarajeva",
+    "Sarajeva Steak House - Central Park",
+    "steak",
+    "Central Park",
+    "Steak"
+  ],
+  [
+    "Fushë Kosovë",
+    "lejza",
+    "Lejza Bio Restaurant",
+    "albanian",
+    "Hamdi Grajçevci",
+    "Fli und Pite"
+  ],
+  [
+    "Lipjan",
+    "menam",
+    "Menám Restaurant & Steak House",
+    "steak",
+    "Hajredin Bajrami",
+    "T-Bone Steak"
+  ],
+  [
+    "Podujeva",
+    "ora",
+    "Restaurant ORA",
+    "albanian",
+    "Straße Podujeva–Merdare km 4",
+    "Traditionelle Küche"
+  ],
+  [
+    "Ferizaj",
+    "vera",
+    "La Vera Napoletana",
+    "pizza",
+    "Tahir Sinani",
+    "Neapolitanische Pizza"
+  ],
+  [
+    "Ferizaj",
+    "pompeii",
+    "POMPEII Kitchen",
+    "pizza",
+    "Ahmet Kaçiku",
+    "Pizza oder Risotto"
+  ],
+  [
+    "Ferizaj",
+    "steakhouse",
+    "Steakhouse Restaurant",
+    "steak",
+    "Ahmet Kaçiku",
+    "Steak oder Philly Cheesesteak"
+  ],
+  [
+    "Ferizaj",
+    "bifurkacioni",
+    "Restaurant Bifurkacioni",
+    "albanian",
+    "Idriz Ajeti",
+    "Fisch oder Grillgerichte"
+  ],
+  [
+    "Ferizaj",
+    "thai",
+    "Thai Food House",
+    "asian",
+    "Sojevë, Beau Biden Street",
+    "Tom Yum oder Pad Kra Pao"
+  ],
+  [
+    "Prizren",
+    "syla",
+    "Te Syla",
+    "balkan",
+    "Shadërvan",
+    "Qebapa"
+  ],
+  [
+    "Prizren",
+    "ura",
+    "Qebaptore Ura e Gurit",
+    "balkan",
+    "",
+    "Gjevrek oder Qebapa"
+  ],
+  [
+    "Prizren",
+    "ramqe",
+    "Qebaptore Ramqe",
+    "balkan",
+    "Ortakoll",
+    "Qebapa"
+  ],
+  [
+    "Prizren",
+    "marashi",
+    "Marashi",
+    "albanian",
+    "",
+    "Steak oder Fisch"
+  ],
+  [
+    "Prizren",
+    "ambient",
+    "Ambient Restaurant",
+    "albanian",
+    "Shadërvan",
+    "Tavë kosi"
+  ],
+  [
+    "Prizren",
+    "tiffany",
+    "Tiffany",
+    "albanian",
+    "",
+    "Traditionelle Gerichte"
+  ],
+  [
+    "Prizren",
+    "nostra",
+    "Napoletana Nostra",
+    "pizza",
+    "Marin Barleti 12",
+    "Neapolitanische Pizza"
+  ],
+  [
+    "Prizren",
+    "akdeniz",
+    "Akdeniz",
+    "doener",
+    "",
+    "Pide"
+  ],
+  [
+    "Prizren",
+    "banana",
+    "Bananasplit Plus",
+    "desserts",
+    "",
+    "Eis und Shpricer"
+  ],
+  [
+    "Peja",
+    "cardak",
+    "Restaurant Çardak Family",
+    "albanian",
+    "Mbretëresha Teutë 101",
+    "Gemischter Grillteller"
+  ],
+  [
+    "Peja",
+    "violinat",
+    "Taverna 2 Violinat",
+    "chicken",
+    "Tepelena",
+    "Hähnchen"
+  ],
+  [
+    "Peja",
+    "kulla",
+    "Kulla e Zenel Beut",
+    "albanian",
+    "Gjevat Begolli 71",
+    "Regionale Küche"
+  ],
+  [
+    "Peja",
+    "kings",
+    "King’s",
+    "pizza",
+    "Mbretëresha Teutë",
+    "Pizza oder Pasta"
+  ],
+  [
+    "Peja",
+    "guri",
+    "Guri i Kuq",
+    "albanian",
+    "Rugova",
+    "Regionale Bergküche"
+  ],
+  [
+    "Gjilan",
+    "tappo",
+    "Tappo Napoletano",
+    "pizza",
+    "Muharrem Ibrahimi",
+    "Neapolitanische Pizza"
+  ],
+  [
+    "Gjilan",
+    "semis",
+    "Semi’s Pizza and Pasta",
+    "pizza",
+    "Sofa Rugova 12",
+    "Holzofenpizza"
+  ],
+  [
+    "Gjilan",
+    "raqa",
+    "Raqa’s Grill",
+    "burger",
+    "Adem Jashari",
+    "Klassischer Burger"
+  ],
+  [
+    "Gjilan",
+    "planet",
+    "Resort Planet",
+    "albanian",
+    "Kmetovc",
+    "Flija"
+  ],
+  [
+    "Gjakova",
+    "mario",
+    "Mario Napolitano",
+    "pizza",
+    "Gjon Nikollë Kazazi 78",
+    "Neapolitanische Pizza"
+  ],
+  [
+    "Gjakova",
+    "hani",
+    "Hani i Haraçisë",
+    "albanian",
+    "Abedin Tërbeshi 69",
+    "Traditionelle Küche"
+  ],
+  [
+    "Gjakova",
+    "kulla",
+    "Restaurant Kulla",
+    "albanian",
+    "",
+    "Lammeintopf"
+  ],
+  [
+    "Gjakova",
+    "jaki",
+    "Jaki Grill",
+    "balkan",
+    "Gjon Nikollë Kazazi",
+    "Grillfleisch"
+  ],
+  [
+    "Gjakova",
+    "oxygen",
+    "Oxygen",
+    "brunch",
+    "",
+    "Frühstück"
+  ],
+  [
+    "Mitrovica",
+    "koha",
+    "Restaurant Koha",
+    "albanian",
+    "Isa Boletini Boulevard",
+    "Albanische Küche"
+  ],
+  [
+    "Mitrovica",
+    "sinia",
+    "Sinia",
+    "street",
+    "Liqeni Akumulues",
+    "Essen mit Seeblick"
+  ],
+  [
+    "Mitrovica",
+    "adriatiku",
+    "Adriatiku Bakery",
+    "balkan",
+    "",
+    "Perec"
+  ]
+].map(([city,slug,name,category,street,tip])=>({
+ id:'xk-'+city.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,'-')+'-'+slug,name,category,city,address:[street,city,'Kosovo'].filter(Boolean).join(', '),score:null,valueScore:null,visited:false,suggested:true,favorite:false,dish:'',note:'Probieren: '+tip,products:[],addedAt:'2026-12-30'
+})));
