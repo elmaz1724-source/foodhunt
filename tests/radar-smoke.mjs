@@ -82,12 +82,16 @@ try{
  assert.match(await manual.locator('#radarStatus').innerText(),/Suchort: Geesthacht/);
  await manual.screenshot({path:'artifacts/radar-iphone-360-manual.png'});
  console.log('PASS: iPhone 360px — manual city search without geolocation permission');
- for(const [city,expected] of [['Gostivar',11],['Tetovo',12],['Hamburg',null]]){
+ const source=await manual.evaluate(()=>window.FOODHUNT_SPOTS);
+ for(const city of ['Gostivar','Tetovo','Hamburg']){
+  const expected=source.filter(s=>(s.city||(!s.address?'Hamburg':''))===city).map(s=>s.id).sort();
+  assert.ok(expected.length>0,'source city empty: '+city);
   await manual.locator('#radarCities').getByRole('button',{name:city,exact:true}).click();
   assert.equal(await manual.locator('#browseCity').inputValue(),city);
   assert.equal(await manual.evaluate(()=>window.FOODHUNT_RADAR.getPosition().manual),true);
   assert.ok(await manual.locator('#radarResults [data-radar-spot]').count()>0);
-  if(expected)assert.equal(await manual.locator('#spotGrid .spot-card').count(),expected);
+  const visible=await manual.locator('#spotGrid .spot-card-main').evaluateAll(nodes=>nodes.map(n=>n.dataset.spot).sort());
+  assert.deepEqual(visible,expected,'radar city filter: '+city);
  }
  console.log('PASS: radar preset cities and saved-list filter');
  await manualContext.close();

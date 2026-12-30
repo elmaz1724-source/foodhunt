@@ -45,16 +45,31 @@ try{
   spots:window.FOODHUNT_API.getSpots(),
   categories:window.FOODHUNT_API.getCategories()
  }));
- const guide=fresh.spots.filter(s=>/^mk-(tetovo|gostivar)-/.test(s.id));
- assert.equal(guide.filter(s=>s.city==='Tetovo').length,12);
- assert.equal(guide.filter(s=>s.city==='Gostivar').length,11);
- assert.equal(new Set(guide.map(s=>s.id)).size,23);
- assert.ok(guide.every(s=>s.suggested&&!s.visited&&s.score===null&&s.valueScore===null));
+ // Use the shipped dataset as an independent oracle, not the filtered UI.
+ const source=await desktop.page.evaluate(()=>({spots:window.FOODHUNT_SPOTS,categories:window.FOODHUNT_CATEGORIES}));
+ const sortedIds=spots=>spots.map(s=>s.id).sort();
+ const regional=s=>/^(mk-(tetovo|gostivar|region)-|xk-)/.test(s.id);
+ const guide=source.spots.filter(regional);
+ const cityOf=s=>s.city||(!s.address?'Hamburg':'');
+ const cityIds=name=>sortedIds(source.spots.filter(s=>cityOf(s)===name));
+ const readCards=page=>page.locator('#spotGrid .spot-card-main').evaluateAll(nodes=>nodes.map(n=>n.dataset.spot).sort());
+ assert.equal(new Set(source.spots.map(s=>s.id)).size,source.spots.length,'source IDs must be unique');
+ assert.deepEqual(sortedIds(fresh.spots),sortedIds(source.spots),'all seed spots must load on a fresh device');
+ for(const [city,id] of [['Tetovo','mk-tetovo-kod'],['Gostivar','mk-gostivar-dolcino'],['Prishtina','xk-prishtina-lotta']]){
+  assert.ok(guide.some(s=>s.city===city&&s.id===id),'guide anchor missing: '+id);
+ }
+ assert.ok(guide.some(s=>s.id.startsWith('mk-region-')),'Macedonia surroundings missing');
+ assert.ok(guide.some(s=>s.id.startsWith('xk-')&&s.city!=='Prishtina'),'Kosovo surroundings missing');
+ assert.deepEqual(sortedIds(fresh.spots.filter(regional)),sortedIds(guide));
+ assert.ok(fresh.spots.filter(regional).every(s=>s.suggested&&!s.visited&&s.score===null&&s.valueScore===null));
  assert.ok(guide.every(s=>fresh.categories.some(c=>c.id===s.category)));
  assert.equal(await desktop.page.locator('#restoreMkGuide').isHidden(),true);
- for(const [city,count] of [['Tetovo',12],['Gostivar',11]]){
+ for(const city of ['Tetovo','Gostivar','Prishtina']){
+  const q=city.toLocaleLowerCase('de');
+  const expected=sortedIds(source.spots.filter(s=>[s.name,source.categories.find(c=>c.id===s.category)?.name,s.dish,s.note,s.city,s.address,...(s.products||[]).map(p=>[p.name,p.note].join(' '))].join(' ').toLocaleLowerCase('de').includes(q)));
+  assert.ok(expected.length>0,'search fixture empty: '+city);
   await desktop.page.locator('#searchInput').fill(city);
-  await desktop.page.waitForFunction(n=>document.querySelectorAll('#spotGrid .spot-card').length===n,count);
+  await desktop.page.waitForFunction(ids=>JSON.stringify([...document.querySelectorAll('#spotGrid .spot-card-main')].map(n=>n.dataset.spot).sort())===JSON.stringify(ids),expected);
  }
  await desktop.page.locator('#searchInput').fill('');
  await desktop.context.close();
@@ -80,7 +95,8 @@ try{
  await legacyPage.goto(base,{waitUntil:'domcontentloaded'});
  await legacyPage.locator('.mobile-nav-link[data-view="profile"]').click();
  const restore=legacyPage.locator('#restoreMkGuide');
- assert.match(await restore.innerText(),/22 fehlende Spots/);
+ const missingCount=guide.length-1;
+ assert.match(await restore.innerText(),new RegExp(missingCount+' fehlende Spots'));
  legacyPage.once('dialog',dialog=>dialog.dismiss());
  await restore.click();
  assert.equal(await legacyPage.evaluate(()=>window.FOODHUNT_API.getSpots().length),legacySpots.length);
@@ -90,13 +106,14 @@ try{
  await checkWidth(legacyPage,'mobile-390-guide-restored');
  await legacyPage.reload({waitUntil:'domcontentloaded'});
  const restored=await legacyPage.evaluate(()=>window.FOODHUNT_API.getSpots());
- assert.equal(restored.length,legacySpots.length+22);
+ assert.equal(restored.length,legacySpots.length+missingCount);
  assert.equal(new Set(restored.map(s=>s.id)).size,restored.length);
  assert.deepEqual(restored.find(s=>s.id===legacySpots[0].id),legacySpots[0]);
  assert.deepEqual(restored.find(s=>s.id===personalGuide.id),personalGuide);
- assert.equal(restored.filter(s=>/^mk-(tetovo|gostivar)-/.test(s.id)).length,23);
+ assert.deepEqual(sortedIds(restored.filter(regional)),sortedIds(guide));
+ assert.deepEqual(sortedIds(restored),sortedIds(source.spots));
  await legacy.close();
- console.log('PASS: 23 guide spots, both city searches, explicit legacy recovery, no duplicates or overwritten reviews');
+ console.log('PASS: '+guide.length+' regional guide spots, three city searches, legacy recovery, no duplicates or overwritten reviews');
 
  for(const width of [390,360]){
   const {context,page}=await setup({width,height:844});
@@ -110,9 +127,9 @@ try{
   await page.screenshot({path:'artifacts/foodhunt-mobile-'+width+'-home.png'});
   await page.locator('.mobile-nav-link[data-view="discover"]').click();
   const city=page.locator('#browseCity');
-  for(const [name,count] of [['Tetovo',12],['Gostivar',11],['Hamburg',fresh.spots.length-23]]){
+  for(const name of ['Tetovo','Gostivar','Hamburg']){
    await city.selectOption(name);
-   assert.equal(await page.locator('#spotGrid .spot-card').count(),count);
+   assert.deepEqual(await readCards(page),cityIds(name),'city filter: '+name);
    assert.match(await page.locator('#placeNote').innerText(),/Ortsmitte/);
    assert.equal(await page.locator('#sortSelect').inputValue(),'distance');
    await page.locator('.spot-card').first().scrollIntoViewIfNeeded();
@@ -120,6 +137,11 @@ try{
    assert.match(await page.locator('.spot-distance').first().innerText(),/\d+.*m/);
    assert.match(await page.locator('.spot-distance').last().textContent(),/Kartenpunkt fehlt/);
    await checkWidth(page,'city-'+name+'-'+width);
+  }
+  // Every newly shipped city must be selectable and show exactly its own entries.
+  for(const name of [...new Set(source.spots.map(cityOf).filter(Boolean))].filter(n=>!['Tetovo','Gostivar','Hamburg'].includes(n))){
+   await city.selectOption(name);
+   assert.deepEqual(await readCards(page),cityIds(name),'city filter: '+name);
   }
   await city.selectOption('Gostivar');
   await context.grantPermissions(['geolocation']);
