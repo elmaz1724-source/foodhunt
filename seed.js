@@ -229,3 +229,289 @@ window.FOODHUNT_SPOTS.push(...[
  const city=cityKey==='tetovo'?'Tetovo':'Gostivar';
  return {id:'mk-'+cityKey+'-'+slug,name,category,city,address:[street,city,'Nordmazedonien'].filter(Boolean).join(', '),score:null,valueScore:null,visited:false,suggested:true,favorite:false,dish:'',note:'Probieren: '+tip,products:[],addedAt:'2026-12-26'};
 }));
+
+// Foodhunt Macedonia guide expansion, 2026-12-30. Unrated discoveries.
+window.FOODHUNT_SPOTS.push(...[
+  [
+    "tetovo",
+    "lappetit",
+    "L’Appetit Restaurant",
+    "pizza",
+    "",
+    "Pasta oder Rumpsteak"
+  ],
+  [
+    "tetovo",
+    "boheme",
+    "Boheme Fine Dining",
+    "steak",
+    "Boris Kidrič",
+    "Risotto oder Grillfleisch"
+  ],
+  [
+    "tetovo",
+    "lartana",
+    "Restaurant Lartana",
+    "steak",
+    "Street 120 no. 2",
+    "Steak mit Aussicht"
+  ],
+  [
+    "tetovo",
+    "bocata",
+    "Bocata",
+    "pizza",
+    "Marshal Tito 46",
+    "Pasta oder mexikanische Gerichte"
+  ],
+  [
+    "tetovo",
+    "madrina",
+    "Madrina Boutique Kitchen & Bar",
+    "pizza",
+    "Bane Stefanoski",
+    "Pasta oder Chili Chicken"
+  ],
+  [
+    "tetovo",
+    "dante",
+    "Dante Restaurant & Pizzeria",
+    "pizza",
+    "",
+    "Pasta oder Pizza"
+  ],
+  [
+    "tetovo",
+    "crater",
+    "Crater Pasta",
+    "pizza",
+    "",
+    "Pasta"
+  ],
+  [
+    "tetovo",
+    "noor",
+    "Restaurant NOOR",
+    "brunch",
+    "Todor Cipovski Merdjan 5",
+    "Noor Protein Bowl"
+  ],
+  [
+    "tetovo",
+    "matranc",
+    "Qebaptore Matranç",
+    "balkan",
+    "",
+    "Gemischter Grillteller"
+  ],
+  [
+    "tetovo",
+    "nobel",
+    "Burektore Nobel",
+    "balkan",
+    "",
+    "Burek"
+  ],
+  [
+    "tetovo",
+    "royal-as",
+    "Burektore Royal-As",
+    "balkan",
+    "",
+    "Käseburek"
+  ],
+  [
+    "tetovo",
+    "bonami",
+    "Bona’mi",
+    "desserts",
+    "",
+    "Kuchen und Kaffee"
+  ],
+  [
+    "tetovo",
+    "dada",
+    "Dada Specialty Coffee",
+    "desserts",
+    "",
+    "Kaffee"
+  ],
+  [
+    "gostivar",
+    "tivko",
+    "Restaurant Tivko Katce",
+    "balkan",
+    "",
+    "Lamm oder Kalbfleisch aus dem Ofen"
+  ],
+  [
+    "gostivar",
+    "pella",
+    "Pella Restaurant",
+    "steak",
+    "Zivko Brajkoski 33",
+    "Burger oder mediterrane Küche"
+  ],
+  [
+    "gostivar",
+    "de-galleria",
+    "De Galleria",
+    "steak",
+    "",
+    "Steak oder Pasta"
+  ],
+  [
+    "gostivar",
+    "city-grill",
+    "City Grill",
+    "steak",
+    "Goce Delcev",
+    "Grillsteak"
+  ],
+  [
+    "gostivar",
+    "fresh",
+    "Fresh",
+    "burger",
+    "",
+    "Cheeseburger"
+  ],
+  [
+    "gostivar",
+    "bros",
+    "Bro’s Burger",
+    "burger",
+    "",
+    "Cheeseburger"
+  ],
+  [
+    "gostivar",
+    "minjon",
+    "Minjon Restaurant",
+    "pizza",
+    "",
+    "Pizza"
+  ],
+  [
+    "gostivar",
+    "rozafa",
+    "Rozafa Pizza Bar",
+    "pizza",
+    "",
+    "Pizza"
+  ],
+  [
+    "gostivar",
+    "pizza-break",
+    "Pizza Break",
+    "pizza",
+    "",
+    "Pizza"
+  ],
+  [
+    "gostivar",
+    "twins",
+    "Pizza Bar Twins",
+    "pizza",
+    "",
+    "Pizza"
+  ],
+  [
+    "gostivar",
+    "picasso",
+    "Picasso",
+    "desserts",
+    "Riverside of Brotherly Solidarity",
+    "Kuchen oder Kaffee"
+  ],
+  [
+    "gostivar",
+    "rekord",
+    "Rekord",
+    "desserts",
+    "",
+    "Trileçe oder Baklava"
+  ],
+  [
+    "gostivar",
+    "sultan-saray",
+    "Sultan Saray Pesrevzade",
+    "brunch",
+    "Boris Kidric 86",
+    "Türkisches Frühstück oder Künefe"
+  ],
+  [
+    "gostivar",
+    "bbc",
+    "Pizza & Restaurant BBC",
+    "pizza",
+    "",
+    "Pizza oder Chickenburger"
+  ],
+  [
+    "region",
+    "bakal",
+    "Bakal",
+    "balkan",
+    "Marshal Tito 44",
+    "Kalbfleisch unter dem Sač",
+    "Brvenica"
+  ],
+  [
+    "region",
+    "parajsa",
+    "Parajsa e Sharrit",
+    "albanian",
+    "",
+    "Tavë Sharrit",
+    "Gajre"
+  ],
+  [
+    "region",
+    "mijaks",
+    "House of Mijaks",
+    "balkan",
+    "",
+    "Tavče gravče oder Pljeskavica",
+    "Rostuše"
+  ],
+  [
+    "region",
+    "trnica",
+    "Korab Trnica",
+    "balkan",
+    "",
+    "Kačamak",
+    "Trnica"
+  ],
+  [
+    "region",
+    "tutto",
+    "Hotel Tutto",
+    "balkan",
+    "",
+    "Regionale Bergküche",
+    "Janče"
+  ],
+  [
+    "region",
+    "antep",
+    "Antep Baklava Gostivar - HQ",
+    "desserts",
+    "R1206",
+    "Pistazien-Baklava",
+    "Debreshe"
+  ],
+  [
+    "region",
+    "konak",
+    "Restoran Konak",
+    "balkan",
+    "",
+    "Regionale Küche",
+    "Dolno Jelovce"
+  ]
+].map(([cityKey,slug,name,category,street,tip,regionCity])=>{
+ const city=regionCity||(cityKey==='tetovo'?'Tetovo':'Gostivar');
+ return {id:'mk-'+cityKey+'-'+slug,name,category,city,address:[street,city,'Nordmazedonien'].filter(Boolean).join(', '),score:null,valueScore:null,visited:false,suggested:true,favorite:false,dish:'',note:'Probieren: '+tip,products:[],addedAt:'2026-12-30'};
+}));
